@@ -47,17 +47,17 @@ With Qt closed, use `$$` and `M122` to check the stage and pump before motion.
 E0 is reserved for the Stepper Spindle. After loading the profile, restart
 the controller and verify `$103=3200` (steps/rev), `$113=500` (rpm),
 `$123=1` (rev/s²) and `$677=0` (dedicated spindle, units in revolutions).
-`$37=8` keeps only the pump motor enabled at rest to hold the rollers in place.
+`$37=0` releases the pump motor when the pump and XYZ axes are idle.
 Qt manages the shovel macro (`$491`) separately.
 
-Send `M101 P<rpm>` on its own line. Use signed speeds from −500 to 500.
-For example, `M101 P150` starts or changes speed, `M101 P-150` reverses
-after deceleration, and `M101 P0` cancels a pending reversal and ramps to a stop.
+Send `$PUMP=<rpm>` on its own line. Use signed speeds from −500 to 500.
+For example, `$PUMP=150` starts or changes speed, `$PUMP=-150` reverses
+after deceleration, and `$PUMP=0` cancels a pending reversal and ramps to a stop.
 An `ok` acknowledges the request. It does not confirm shaft speed or standstill.
 
-During ordinary XYZ moves (`G0`/`G1`), M101 runs as soon as the parser reaches it.
-Keep the command queue short. grblHAL rejects regular G-code during a `$J=` jog,
-including `M101 P0`. Use M101 exclusively for E0 and stop the pump before jogging.
+Use `$PUMP` while idle, during XYZ moves (`G0`/`G1`) or during XYZ jogs (`$J=`).
+Keep the command queue short. The controller handles the request when it reads
+the line. Stopping the jog does not stop the pump.
 
 ---
 
