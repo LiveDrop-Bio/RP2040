@@ -39,7 +39,7 @@ With Qt closed, use `$$` and `M122` to check the stage and pump before motion.
 | --- | ---: | ---: | ---: | ---: |
 | X | 3200/mm | 32 | 150 mm | 500 mA |
 | Y | 3200/mm | 32 | 120 mm | 500 mA |
-| Z | 6400/mm | 32 | 95 mm | 500 mA |
+| Z | 3200/mm | 32 | 95 mm | 500 mA |
 | E0 (A) | 3200/rev | 16 | Continuous | 600 mA |
 
 ### Control the pump
