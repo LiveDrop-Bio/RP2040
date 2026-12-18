@@ -1,3 +1,53 @@
+## LiveDrop Modaflow prototype — SKR Pico 1.0
+
+The prototype uses X, Y and Z for the dispensing stage and E0 (axis A) for
+the Boxer 9QX pump. Homing runs Z first, then X and Y. The pump does not home.
+GPIO16 (E0-STOP) triggers the shovel servo through macro 2, which the Modaflow
+Qt application programs at runtime.
+
+### Install the prototype settings
+
+Use [dispenser-grbl.conf](dispenser-grbl.conf) with the four-axis firmware.
+Flashing the UF2 and loading the controller settings are separate steps.
+
+1. Close the Modaflow application. In a serial terminal, send `$I` and check for
+   `[AXS:4:XYZA]` and `TMC=15`. Save the current `$$`, `$#` and `$N` reports.
+2. On first setup, check `$22` in the `$$` report. If homing is disabled, send
+   `$22=523` while the controller is idle and wait for `ok`. This enables homing
+   without moving the stage. grblHAL requires it before Qt can enable soft
+   limits with `$20=1`. Close the serial terminal.
+3. Copy `dispenser-grbl.conf` to the Kria. Back up any existing profile, then
+   run this command from the directory containing the new file.
+
+   ```sh
+   sudo install -D -m 0644 dispenser-grbl.conf /etc/modaflow/dispenser-grbl.conf
+   ```
+
+4. Keep clear of the shovel. The application extends it when connecting.
+   Start Modaflow. Qt reads the controller settings, writes any differences
+   and resets the controller if it made changes.
+5. If the log shows `Configuration updated`, reconnect to refresh the travel
+   limits. Confirm `Configuration already up to date` before operating the stage.
+   If the file is missing, Qt keeps the existing settings. If a write fails,
+   check the reported setting before retrying. Earlier writes may have succeeded.
+
+### Verify the setup
+
+With Qt closed, use `$$` and `M122` to check the stage and pump before motion.
+
+| Axis | Steps per unit | Microsteps | Travel | Motor current |
+| --- | ---: | ---: | ---: | ---: |
+| X | 3200/mm | 32 | 150 mm | 500 mA |
+| Y | 3200/mm | 32 | 120 mm | 500 mA |
+| Z | 6400/mm | 32 | 95 mm | 500 mA |
+| A | 800/unit | 16 | No travel limit | 600 mA |
+
+One pump revolution is 4 A units. Multiply rpm by 4 to get the feed rate
+in units per minute. The profile contains numeric settings only. Qt manages
+the shovel macro (`$491`). Work offsets and startup commands are stored separately.
+
+---
+
 ## RP2040 Driver
 
 A grblHAL driver for the Raspberry Pi Pico RP2040 processor on a [Pi Pico or Pi Pico W board](https://www.raspberrypi.org/products/raspberry-pi-pico/).
