@@ -40,11 +40,23 @@ With Qt closed, use `$$` and `M122` to check the stage and pump before motion.
 | X | 3200/mm | 32 | 150 mm | 500 mA |
 | Y | 3200/mm | 32 | 120 mm | 500 mA |
 | Z | 6400/mm | 32 | 95 mm | 500 mA |
-| A | 800/unit | 16 | No travel limit | 600 mA |
+| E0 (A) | 3200/rev | 16 | Continuous | 600 mA |
 
-One pump revolution is 4 A units. Multiply rpm by 4 to get the feed rate
-in units per minute. The profile contains numeric settings only. Qt manages
-the shovel macro (`$491`). Work offsets and startup commands are stored separately.
+### Control the pump
+
+E0 is reserved for the Stepper Spindle. After loading the profile, restart
+the controller and verify `$103=3200` (steps/rev), `$113=500` (rpm),
+`$123=2.5` (rev/s²) and `$677=0` (dedicated spindle, units in revolutions).
+Qt manages the shovel macro (`$491`) separately.
+
+Send `M101 P<rpm>` on its own line. Use signed speeds from −500 to 500.
+For example, `M101 P150` starts or changes speed, `M101 P-150` reverses
+after deceleration, and `M101 P0` cancels a pending reversal and ramps to a stop.
+An `ok` acknowledges the request. It does not confirm shaft speed or standstill.
+
+During ordinary XYZ moves (`G0`/`G1`), M101 runs as soon as the parser reaches it.
+Keep the command queue short. grblHAL rejects regular G-code during a `$J=` jog,
+including `M101 P0`. Use M101 exclusively for E0 and stop the pump before jogging.
 
 ---
 

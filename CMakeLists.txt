@@ -23,7 +23,7 @@ option(ADD_BLUETOOTH "Add Bluetooth" OFF)
 option(ADD_mDNS "Add mDNS service" OFF)
 option(ADD_MQTT "Add MQTT client API" OFF)
 #
-option(AddMyPlugin "Add my_plugin.c to build" OFF)
+option(AddMyPlugin "Add my_plugin.c to build" ON)
 
 # Select the correct board in VSCode, the following line will be updated accordingly
 set(PICO_BOARD pico CACHE STRING "Board type")

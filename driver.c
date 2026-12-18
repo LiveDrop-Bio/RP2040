@@ -1449,7 +1449,7 @@ void stepperOutputStep (axes_signals_t step_out, axes_signals_t dir_out)
         step_dir_sr_t sd_sr_inject;
 #else
         pio_steps_t steps = pio_steps;
-        steps.set = 0;
+        steps.set = STEP_PORT == GPIO_PIO_1 ? 1 : 0; // Single-pin PIO needs an asserted step bit.
 #endif
         do {
             if(axes.bits & (1 << (N_AXIS - 1))) {
