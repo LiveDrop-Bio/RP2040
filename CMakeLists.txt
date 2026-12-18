@@ -75,6 +75,7 @@ if(AddMyPlugin)
     sr16_out.c
     ioports.c
     ioports_analog.c
+    timers.c
     tmc_uart.c
     my_plugin.c
     boards/pico_cnc.c
@@ -100,6 +101,7 @@ else()
     sr16_out.c
     ioports.c
     ioports_analog.c
+    timers.c
     tmc_uart.c
     boards/pico_cnc.c
     boards/flexihal2350.c
@@ -129,6 +131,7 @@ target_compile_definitions(grblHAL PUBLIC N_AXIS=4)
 if(ADD_WIFI)
     target_compile_definitions(grblHAL PUBLIC WIFI_ENABLE=1)
     target_compile_definitions(grblHAL PUBLIC NDEBUG)
+    target_compile_definitions(grblHAL PUBLIC LWIP_CHKSUM_ALGORITHM=3)
     target_sources(grblHAL PRIVATE
      wifi.c
     )
@@ -242,6 +245,7 @@ target_link_libraries(grblHAL PRIVATE
  tinyusb_device_unmarked
  pico_stdlib
  pico_unique_id
+ pico_aon_timer
  cmsis_core
  hardware_adc
  hardware_dma
@@ -253,6 +257,7 @@ target_link_libraries(grblHAL PRIVATE
  hardware_pwm
  hardware_clocks
  hardware_flash
+ hardware_watchdog
 )
 
 pico_add_extra_outputs(grblHAL)
@@ -264,3 +269,5 @@ unset(ADD_BLUETOOTH CACHE)
 unset(ADD_HPGL CACHE)
 unset(ADD_mDNS CACHE)
 unset(AddMyPlugin CACHE)
+#target_compile_options(grblHAL PRIVATE -Og)
+#add_compile_options("$<$<CONFIG:Debug>:-Og>")

@@ -34,9 +34,11 @@
 #include "hardware/irq.h"
 #include "hardware/clocks.h"
 #include "hardware/spi.h"
+#include "hardware/watchdog.h"
 #include "hardware/structs/systick.h"
 #include "hardware/structs/iobank0.h"
 #include "hardware/structs/sio.h"
+#include "pico/aon_timer.h"
 #if RP_MCU == 2040
 #include "hardware/rtc.h"
 #if defined(PICO_USE_FASTEST_SUPPORTED_CLOCK) && PICO_USE_FASTEST_SUPPORTED_CLOCK
@@ -45,7 +47,7 @@
 #define PIO_STEP_ADJ 0.29f
 #endif
 #define PIO_RATE_ADJ 16
-#else
+#else // RP2350
 #define PIO_STEP_ADJ 0.2f
 #define PIO_RATE_ADJ 14
 #endif
@@ -82,6 +84,7 @@
 #endif
 
 #if USB_SERIAL_CDC
+#include "tusb.h"
 #include "usb_serial.h"
 #endif
 
@@ -108,6 +111,9 @@
 #if ETHERNET_ENABLE
 #include "networking/wiznet/enet.h"
 #endif
+
+extern void timers_init (void);
+extern hal_timer_t timer_claim (uint slice);
 
 #if STEP_PORT == GPIO_SR8
 static PIO sr8_pio;
@@ -352,6 +358,30 @@ static input_signal_t inputpin[] = {
 #ifdef AUXINPUT15_PIN
     { .id = Input_Aux15, .port = GPIO_INPUT, .pin = AUXINPUT15_PIN, .group = PinGroup_AuxInput },
 #endif
+#ifdef AUXINPUT16_PIN
+    { .id = Input_Aux16, .port = GPIO_INPUT, .pin = AUXINPUT16_PIN, .group = PinGroup_AuxInput },
+#endif
+#ifdef AUXINPUT17_PIN
+    { .id = Input_Aux17, .port = GPIO_INPUT, .pin = AUXINPUT17_PIN, .group = PinGroup_AuxInput },
+#endif
+#ifdef AUXINPUT18_PIN
+    { .id = Input_Aux18, .port = GPIO_INPUT, .pin = AUXINPUT18_PIN, .group = PinGroup_AuxInput },
+#endif
+#ifdef AUXINPUT19_PIN
+    { .id = Input_Aux19, .port = GPIO_INPUT, .pin = AUXINPUT19_PIN, .group = PinGroup_AuxInput },
+#endif
+#ifdef AUXINPUT20_PIN
+    { .id = Input_Aux20, .port = GPIO_INPUT, .pin = AUXINPUT20_PIN, .group = PinGroup_AuxInput },
+#endif
+#ifdef AUXINPUT21_PIN
+    { .id = Input_Aux21, .port = GPIO_INPUT, .pin = AUXINPUT21_PIN, .group = PinGroup_AuxInput },
+#endif
+#ifdef AUXINPUT22_PIN
+    { .id = Input_Aux22, .port = GPIO_INPUT, .pin = AUXINPUT22_PIN, .group = PinGroup_AuxInput },
+#endif
+#ifdef AUXINPUT23_PIN
+    { .id = Input_Aux23, .port = GPIO_INPUT, .pin = AUXINPUT23_PIN, .group = PinGroup_AuxInput },
+#endif
 #ifdef AUXINPUT0_ANALOG_PIN
     { .id = Input_Analog_Aux0,    .pin = AUXINPUT0_ANALOG_PIN, .group = PinGroup_AuxInputAnalog },
 #endif
@@ -587,6 +617,54 @@ static output_signal_t outputpin[] = {
 #ifdef AUXOUTPUT7_PORT
     { .id = Output_Aux7,         .port = AUXOUTPUT7_PORT,  .pin = AUXOUTPUT7_PIN,        .group = PinGroup_AuxOutput},
 #endif
+#ifdef AUXOUTPUT8_PORT
+    { .id = Output_Aux8,         .port = AUXOUTPUT8_PORT,  .pin = AUXOUTPUT8_PIN,        .group = PinGroup_AuxOutput},
+#endif
+#ifdef AUXOUTPUT9_PORT
+    { .id = Output_Aux9,         .port = AUXOUTPUT9_PORT,  .pin = AUXOUTPUT9_PIN,        .group = PinGroup_AuxOutput},
+#endif
+#ifdef AUXOUTPUT10_PORT
+    { .id = Output_Aux10,         .port = AUXOUTPUT10_PORT,  .pin = AUXOUTPUT10_PIN,        .group = PinGroup_AuxOutput},
+#endif
+#ifdef AUXOUTPUT11_PORT
+    { .id = Output_Aux11,         .port = AUXOUTPUT11_PORT,  .pin = AUXOUTPUT11_PIN,        .group = PinGroup_AuxOutput},
+#endif
+#ifdef AUXOUTPUT12_PORT
+    { .id = Output_Aux12,         .port = AUXOUTPUT12_PORT,  .pin = AUXOUTPUT12_PIN,        .group = PinGroup_AuxOutput},
+#endif
+#ifdef AUXOUTPUT13_PORT
+    { .id = Output_Aux13,         .port = AUXOUTPUT13_PORT,  .pin = AUXOUTPUT13_PIN,        .group = PinGroup_AuxOutput},
+#endif
+#ifdef AUXOUTPUT14_PORT
+    { .id = Output_Aux14,         .port = AUXOUTPUT14_PORT,  .pin = AUXOUTPUT14_PIN,        .group = PinGroup_AuxOutput},
+#endif
+#ifdef AUXOUTPUT15_PORT
+    { .id = Output_Aux15,         .port = AUXOUTPUT15_PORT,  .pin = AUXOUTPUT15_PIN,        .group = PinGroup_AuxOutput},
+#endif
+#ifdef AUXOUTPUT16_PORT
+    { .id = Output_Aux16,         .port = AUXOUTPUT16_PORT,  .pin = AUXOUTPUT16_PIN,        .group = PinGroup_AuxOutput},
+#endif
+#ifdef AUXOUTPUT17_PORT
+    { .id = Output_Aux17,         .port = AUXOUTPUT17_PORT,  .pin = AUXOUTPUT17_PIN,        .group = PinGroup_AuxOutput},
+#endif
+#ifdef AUXOUTPUT18_PORT
+    { .id = Output_Aux18,         .port = AUXOUTPUT18_PORT,  .pin = AUXOUTPUT18_PIN,        .group = PinGroup_AuxOutput},
+#endif
+#ifdef AUXOUTPUT19_PORT
+    { .id = Output_Aux19,         .port = AUXOUTPUT19_PORT,  .pin = AUXOUTPUT19_PIN,        .group = PinGroup_AuxOutput},
+#endif
+#ifdef AUXOUTPUT20_PORT
+    { .id = Output_Aux20,         .port = AUXOUTPUT20_PORT,  .pin = AUXOUTPUT20_PIN,        .group = PinGroup_AuxOutput},
+#endif
+#ifdef AUXOUTPUT21_PORT
+    { .id = Output_Aux21,         .port = AUXOUTPUT21_PORT,  .pin = AUXOUTPUT21_PIN,        .group = PinGroup_AuxOutput},
+#endif
+#ifdef AUXOUTPUT22_PORT
+    { .id = Output_Aux22,         .port = AUXOUTPUT22_PORT,  .pin = AUXOUTPUT22_PIN,        .group = PinGroup_AuxOutput},
+#endif
+#ifdef AUXOUTPUT23_PORT
+    { .id = Output_Aux23,         .port = AUXOUTPUT23_PORT,  .pin = AUXOUTPUT23_PIN,        .group = PinGroup_AuxOutput},
+#endif
 #ifdef AUXOUTPUT0_PWM_PIN
     { .id = Output_Analog_Aux0, .port = GPIO_OUTPUT, .pin = AUXOUTPUT0_PWM_PIN, .group = PinGroup_AuxOutputAnalog, .mode = { PINMODE_PWM } },
 #endif
@@ -698,7 +776,7 @@ static void driver_delay (uint32_t ms, delay_callback_ptr callback)
         else {
             uint32_t delay = ms * 1000, start = timer_hw->timerawl;
             while (timer_hw->timerawl - start < delay)
-                grbl.on_execute_delay(state_get());
+                task_execute(true);
         }
     }
     else if (callback)
@@ -1793,6 +1871,9 @@ bool aux_out_claim_explicit (aux_ctrl_out_t *aux_ctrl)
 
 #if SPINDLE_ENCODER_ENABLE
 
+static void disable_irq (void);
+static void enable_irq (void);
+
 static spindle_data_t *spindleGetData (spindle_data_request_t request)
 {
     static uint32_t pl[4] = {};
@@ -1804,9 +1885,9 @@ static spindle_data_t *spindleGetData (spindle_data_request_t request)
 
 //    while(spindle_encoder.spin_lock);
 
-    __disable_irq();
+    disable_irq();
     memcpy(&encoder, &spindle_encoder.counter, sizeof(spindle_encoder_counter_t));
-    __enable_irq();
+    enable_irq();
 
     uint32_t tval = (uint32_t)(get_absolute_time() - encoder_started);
     uint16_t cval = pwm_get_counter(encoder_pwm);
@@ -1969,30 +2050,55 @@ void spi_reset_out (bool on)
 
 #endif
 
+static volatile uint32_t lock;
+
+static void disable_irq (void)
+{
+    if(!__get_PRIMASK() || lock) {
+        lock++;
+        __disable_irq();
+    }
+}
+
+static void enable_irq (void)
+{
+    if(lock && !--lock)
+        __enable_irq();
+}
+
 // Helper functions for setting/clearing/inverting individual bits atomically (uninterruptable)
 static void bitsSetAtomic (volatile uint_fast16_t *ptr, uint_fast16_t bits)
 {
-    __disable_irq();
+    uint32_t irq = __get_PRIMASK();
+    __set_PRIMASK(1);
+
     *ptr |= bits;
-    __enable_irq();
+
+    __set_PRIMASK(irq);
 }
 
 static uint_fast16_t bitsClearAtomic (volatile uint_fast16_t *ptr, uint_fast16_t bits)
 {
-    __disable_irq();
+    uint32_t irq = __get_PRIMASK();
+    __set_PRIMASK(1);
+
     uint_fast16_t prev = *ptr;
     *ptr &= ~bits;
-    __enable_irq();
+
+    __set_PRIMASK(irq);
 
     return prev;
 }
 
 static uint_fast16_t valueSetAtomic (volatile uint_fast16_t *ptr, uint_fast16_t value)
 {
-    __disable_irq();
+    uint32_t irq = __get_PRIMASK();
+    __set_PRIMASK(1);
+
     uint_fast16_t prev = *ptr;
     *ptr = value;
-    __enable_irq();
+
+    __set_PRIMASK(irq);;
 
     return prev;
 }
@@ -2097,7 +2203,7 @@ void on_settings_changed (settings_t *settings, settings_changed_flags_t changed
                 spindle_ptrs_t *spindle;
 
                 hal.spindle_data.reset = spindleDataReset;
-                if((spindle = spindle_get(0)))
+                if((spindle = spindle_get(-1)))
                     spindle->set_state(spindle, (spindle_state_t){0}, 0.0f);
 
                 if(!event_claimed) {
@@ -2355,16 +2461,6 @@ void on_settings_changed (settings_t *settings, settings_changed_flags_t changed
             output = &outputpin[--i];
             if(output->port == GPIO_OUTPUT)
               switch(output->id) {
-
-                case Output_SpindleOn:
-                    output->mode.inverted = settings->pwm_spindle.invert.on;
-                    gpio_set_outover(output->pin, output->mode.inverted ? GPIO_OVERRIDE_INVERT : GPIO_OVERRIDE_NORMAL);
-                    break;
-
-                case Output_SpindleDir:
-                    output->mode.inverted = settings->pwm_spindle.invert.ccw;
-                    gpio_set_outover(output->pin, output->mode.inverted ? GPIO_OVERRIDE_INVERT : GPIO_OVERRIDE_NORMAL);
-                    break;
 
                 case Output_CoolantMist:
                     output->mode.inverted = settings->coolant.invert.mist;
@@ -2694,8 +2790,43 @@ static bool get_rtc_time (struct tm *time)
 
     return ok;
 }
+#else // RP2350
+
+static bool set_rtc_time (struct tm *time)
+{
+    struct timespec ts = { .tv_sec = pico_mktime(time), .tv_nsec = 0 };
+
+    if(aon_timer_is_running())
+        hal.driver_cap.rtc_set = aon_timer_set_time(&ts);
+
+    return hal.driver_cap.rtc_set;
+}
+
+static bool get_rtc_time (struct tm *time)
+{
+    bool ok;
+    struct timespec ts;
+
+    if((ok = hal.driver_cap.rtc_set && aon_timer_get_time(&ts)))
+        pico_localtime_r(&ts.tv_sec, time);
+
+    return ok;
+}
 
 #endif
+
+static bool get_time (struct timeval *time)
+{
+    bool ok;
+    struct timespec ts;
+
+    if((ok = hal.driver_cap.rtc_set && aon_timer_get_time(&ts))) {
+        time->tv_sec = ts.tv_sec;
+        time->tv_usec = ts.tv_nsec / 1000;
+    }
+
+    return ok;
+}
 
 extern char __StackLimit, __bss_end__;
 
@@ -2742,6 +2873,22 @@ static void onReportOptions (bool newopt)
 
 #endif // USB_SERIAL_CDC
 
+static void reboot (void)
+{
+    // Stop IRQ-driven USB work before removing the device pull-up.
+    // Use a busy wait because this path can also run from a realtime IRQ.
+    __disable_irq();
+#if USB_SERIAL_CDC
+    tud_disconnect();
+    // Give the host time to observe detachment before USB starts again.
+    busy_wait_ms(250);
+#endif
+    // Restart through the boot ROM with peripherals included in the reset.
+    watchdog_reboot(0, 0, 0);
+    while(true)
+        tight_loop_contents();
+}
+
 #if OUT_SHIFT_REGISTER
 
 extern void sr16_init (sr_reg_t *reg);
@@ -2781,7 +2928,7 @@ bool driver_init (void)
 #else
     hal.info = "RP2350";
 #endif
-    hal.driver_version = "260608";
+    hal.driver_version = "261109";
     hal.driver_options = "SDK_" PICO_SDK_VERSION_STRING;
     hal.driver_url = GRBL_URL "/RP2040";
 #ifdef BOARD_NAME
@@ -2828,9 +2975,9 @@ bool driver_init (void)
 
     hal.control.get_state = systemGetState;
 
-    hal.reboot = __NVIC_SystemReset;
-    hal.irq_enable = __enable_irq;
-    hal.irq_disable = __disable_irq;
+    hal.reboot = reboot;
+    hal.irq_enable = enable_irq;
+    hal.irq_disable = disable_irq;
 #if I2C_STROBE_ENABLE || SPI_IRQ_BIT
     hal.irq_claim = irq_claim;
 #endif
@@ -2843,15 +2990,12 @@ bool driver_init (void)
     hal.periph_port.register_pin = registerPeriphPin;
     hal.periph_port.set_pin_description = setPeriphPinDescription;
 
-#if RP_MCU == 2040
-
-    rtc_init();
-
-    hal.driver_cap.rtc = On;
-    hal.rtc.get_datetime = get_rtc_time;
-    hal.rtc.set_datetime = set_rtc_time;
-
-#endif
+    struct timespec ts = {0};
+    if((hal.driver_cap.rtc = aon_timer_start(&ts))) {
+        hal.rtc.get_time = get_time;
+        hal.rtc.get_datetime = get_rtc_time;
+        hal.rtc.set_datetime = set_rtc_time;
+    }
 
     serialRegisterStreams();
 
@@ -2903,12 +3047,9 @@ bool driver_init (void)
 #endif
     hal.driver_cap.software_debounce = On;
     hal.driver_cap.step_pulse_delay = On;
-    hal.driver_cap.amass_level = 3;
-    hal.driver_cap.control_pull_up = On;
-    hal.driver_cap.limits_pull_up = On;
-#ifdef PROBE_PIN
-    hal.driver_cap.probe_pull_up = On;
-#endif
+    hal.driver_cap.pullup_enabled = PULLUPS_ENABLE;
+
+    timers_init();
 
     uint32_t i;
     input_signal_t *input;
