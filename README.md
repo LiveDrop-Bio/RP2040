@@ -46,7 +46,8 @@ With Qt closed, use `$$` and `M122` to check the stage and pump before motion.
 
 E0 is reserved for the Stepper Spindle. After loading the profile, restart
 the controller and verify `$103=3200` (steps/rev), `$113=500` (rpm),
-`$123=2.5` (rev/s²) and `$677=0` (dedicated spindle, units in revolutions).
+`$123=1` (rev/s²) and `$677=0` (dedicated spindle, units in revolutions).
+`$37=8` keeps only the pump motor enabled at rest to hold the rollers in place.
 Qt manages the shovel macro (`$491`) separately.
 
 Send `M101 P<rpm>` on its own line. Use signed speeds from −500 to 500.
